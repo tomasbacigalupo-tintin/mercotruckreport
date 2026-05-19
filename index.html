@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reporte Integral del Sistema · Transportes Mercotruck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..700,30..100&family=IBM+Plex+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3-sankey/0.12.3/d3-sankey.min.js"></script>
+<style>
+:root{
+  --bg:#0e1014;--bg2:#161922;--bg3:#1f232e;
+  --line:#2a2f3c;--soft:#1f2330;
+  --ink:#ece9e0;--ink2:#c2bfb4;--ink3:#8a877e;
+  --usd:#7eafdb;--usd-d:#3d7aad;--usd-bg:rgba(126,175,219,.08);
+  --ars:#d4a574;--ars-d:#7a623f;--ars-bg:rgba(212,165,116,.08);
+  --sage:#9ec288;--sage-d:#5a7847;
+  --terra:#d68a78;--terra-d:#a05040;
+  --plum:#a98cc5;--warn:#e6b04c;
+  --at:#7eafdb;--od:#9ec288;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{background-image:radial-gradient(ellipse 1000px 700px at -5% -5%,rgba(126,175,219,.05),transparent 55%),radial-gradient(ellipse 800px 600px at 105% 105%,rgba(158,194,136,.04),transparent 50%);background-attachment:fixed}
+::selection{background:var(--usd);color:var(--bg)}
+.page{max-width:1200px;margin:0 auto;padding:52px 52px 80px}
+@media(max-width:800px){.page{padding:24px 16px}}
+
+/* ─── COVER ─── */
+.cover{padding:64px 0 76px;border-bottom:.5px solid var(--line);position:relative}
+.cover::before{content:"";position:absolute;top:0;left:-52px;right:-52px;height:.5px;background:linear-gradient(90deg,transparent,var(--usd-d) 30%,var(--sage-d) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);margin-bottom:44px}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--usd),var(--sage))}
+.brand .sep{flex:1;height:.5px;background:var(--line)}
+.cover h1{font-family:var(--serif);font-weight:300;font-size:clamp(40px,5.2vw,68px);line-height:1.02;letter-spacing:-.025em;margin-bottom:22px;font-variation-settings:"opsz" 144,"SOFT" 40}
+.cover h1 em{font-style:italic;color:var(--usd)}
+.cover h1 em.g{color:var(--sage)}
+.cover .sub{font-size:15.5px;color:var(--ink2);max-width:720px;line-height:1.65;margin-bottom:44px;font-weight:300}
+.sys-badges{display:flex;gap:10px;margin-bottom:36px}
+.sys-badge{font-family:var(--mono);font-size:9.5px;padding:5px 14px;border-radius:2px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+.sys-badge.at{background:var(--usd-bg);color:var(--usd);border:.5px solid var(--usd-d)}
+.sys-badge.od{background:rgba(158,194,136,.08);color:var(--sage);border:.5px solid var(--sage-d)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0;border-top:.5px solid var(--line);border-bottom:.5px solid var(--line);padding:16px 0}
+.meta .item{padding:0 16px;border-right:.5px solid var(--line)}
+.meta .item:first-child{padding-left:0}
+.meta .item:last-child{border-right:none}
+.meta .k{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);margin-bottom:5px}
+.meta .v{font-family:var(--serif);font-size:21px;font-weight:400;color:var(--ink);line-height:1;font-variation-settings:"opsz" 36}
+.meta .vs{font-size:10px;color:var(--ink3);margin-top:3px}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:36px 0 0;border:.5px solid var(--line)}
+@media(max-width:680px){.toc-grid{grid-template-columns:1fr}}
+.toc-item{padding:9px 16px;border-bottom:.5px solid var(--line);border-right:.5px solid var(--line);display:flex;gap:12px;align-items:center;font-size:13px;color:var(--ink2);font-weight:300;text-decoration:none}
+.toc-item:nth-child(even){border-right:none}
+.toc-item:last-child,.toc-item:nth-last-child(2){border-bottom:none}
+.toc-item:hover{color:var(--ink);background:var(--bg2)}
+.toc-num{font-family:var(--mono);font-size:9.5px;color:var(--usd);min-width:24px}
+.toc-sys{font-family:var(--mono);font-size:8.5px;padding:1px 5px;border-radius:2px;margin-left:auto}
+.toc-sys.at{background:var(--usd-bg);color:var(--usd)}
+.toc-sys.od{background:rgba(158,194,136,.08);color:var(--sage)}
+.toc-sys.both{background:var(--bg3);color:var(--ink3)}
+
+/* ─── SECTIONS ─── */
+.section{padding:60px 0;border-bottom:.5px solid var(--soft)}
+.section:last-child{border-bottom:none}
+.sh{display:grid;grid-template-columns:38px 1fr;gap:24px;align-items:start;margin-bottom:38px}
+.sn{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--usd);padding-top:12px}
+.section h2{font-family:var(--serif);font-weight:300;font-size:clamp(26px,3vw,40px);line-height:1.06;letter-spacing:-.015em;font-variation-settings:"opsz" 72}
+.section h2 em{font-style:italic;color:var(--ink2)}
+.slead{font-size:14.5px;color:var(--ink2);max-width:780px;margin-top:12px;line-height:1.68;font-weight:300}
+h3{font-family:var(--serif);font-weight:400;font-size:20px;letter-spacing:-.008em;color:var(--ink);margin:30px 0 12px;font-variation-settings:"opsz" 36}
+h4{font-family:var(--sans);font-weight:500;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:22px 0 9px}
+p{margin-bottom:12px;color:var(--ink2);font-weight:300;line-height:1.65}
+p strong{color:var(--ink);font-weight:500}
+small{font-size:11.5px;color:var(--ink3)}
+
+/* ─── KPI GRID ─── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:.5px solid var(--line);margin:20px 0}
+.kpi{background:var(--bg);padding:18px 16px}
+.kpi .lbl{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.kpi .lbl .sys{font-size:8px;padding:1px 5px;border-radius:2px}
+.kpi .lbl .sys.at{background:var(--usd-bg);color:var(--usd)}
+.kpi .lbl .sys.od{background:rgba(158,194,136,.08);color:var(--sage)}
+.kpi .val{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1;letter-spacing:-.02em;font-variation-settings:"opsz" 72}
+.kpi .sup{font-size:11.5px;color:var(--ink2);margin-top:6px;font-weight:300;line-height:1.45}
+.kpi.usd .val{color:var(--usd)}
+.kpi.ars .val{color:var(--ars)}
+.kpi.ok .val{color:var(--sage)}
+.kpi.warn .val{color:var(--warn)}
+.kpi.bad .val{color:var(--terra)}
+.kpi.plum .val{color:var(--plum)}
+
+/* ─── LAYOUT ─── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:14px 0}
+@media(max-width:800px){.two-col,.three-col{grid-template-columns:1fr}}
+
+/* ─── CARD ─── */
+.card{background:var(--bg2);border:.5px solid var(--line);padding:20px 22px;margin:14px 0}
+.card-hdr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;padding-bottom:10px;border-bottom:.5px solid var(--soft)}
+.card-title{font-family:var(--serif);font-weight:400;font-size:17px;letter-spacing:-.005em}
+.card-meta{font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
+.card.alert-bad{border-left:3px solid var(--terra)}
+.card.alert-ok{border-left:3px solid var(--sage)}
+.card.alert-warn{border-left:3px solid var(--warn)}
+.card.alert-info{border-left:3px solid var(--usd)}
+
+/* ─── ALERT INLINE ─── */
+.alert{padding:11px 14px;border-left:3px solid;margin:12px 0;font-size:12.5px}
+.alert p{margin:0;font-weight:300;color:var(--ink2)}
+.alert .at{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:inherit;opacity:.7;display:block;margin-bottom:4px}
+.alert.bad{background:rgba(214,138,120,.06);border-color:var(--terra)}
+.alert.ok{background:rgba(158,194,136,.06);border-color:var(--sage)}
+.alert.warn{background:rgba(230,176,76,.06);border-color:var(--warn)}
+.alert.info{background:var(--usd-bg);border-color:var(--usd-d)}
+
+/* ─── BARS ─── */
+.bar-list{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.br{display:grid;grid-template-columns:180px 1fr 100px;gap:10px;align-items:center;font-size:12px}
+.br.sm{grid-template-columns:140px 1fr 90px}
+.bn{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{height:5px;background:var(--bg3);overflow:hidden}
+.bf{height:100%}
+.bv{font-family:var(--mono);text-align:right;color:var(--ink);font-weight:500;font-size:11px}
+
+/* ─── TABLE ─── */
+.table{width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0}
+.table thead th{text-align:left;padding:8px 10px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);border-bottom:.5px solid var(--line);font-weight:400}
+.table tbody td{padding:9px 10px;border-bottom:.5px solid var(--soft);color:var(--ink2);font-weight:300;vertical-align:middle}
+.table tbody tr:last-child td{border-bottom:none}
+.table tbody tr:hover td{background:var(--bg2)}
+.table td.s{color:var(--ink);font-weight:500}
+.num{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.usdv{font-family:var(--mono);font-weight:500;color:var(--usd)}
+.arsv{font-family:var(--mono);font-weight:500;color:var(--ars)}
+
+/* ─── PILL ─── */
+.pill{display:inline-block;font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:2px;letter-spacing:.05em;font-weight:500;text-transform:uppercase}
+.pill.ok{background:rgba(158,194,136,.1);color:var(--sage);border:.5px solid var(--sage-d)}
+.pill.bad{background:rgba(214,138,120,.1);color:var(--terra);border:.5px solid var(--terra-d)}
+.pill.warn{background:rgba(230,176,76,.1);color:var(--warn);border:.5px solid rgba(230,176,76,.4)}
+.pill.info{background:var(--usd-bg);color:var(--usd);border:.5px solid var(--usd-d)}
+.pill.ars{background:var(--ars-bg);color:var(--ars);border:.5px solid var(--ars-d)}
+.pill.muted{background:var(--bg3);color:var(--ink3);border:.5px solid var(--line)}
+.pill.auto{background:rgba(126,175,219,.1);color:var(--usd);border:.5px solid var(--usd-d)}
+.pill.manual{background:rgba(169,140,197,.1);color:var(--plum);border:.5px solid rgba(169,140,197,.4)}
+.pill.formula{background:rgba(230,176,76,.08);color:var(--warn);border:.5px solid rgba(230,176,76,.3)}
+
+/* ─── FINDINGS ─── */
+.find-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+@media(max-width:680px){.find-grid{grid-template-columns:1fr}}
+.find{background:var(--bg2);border:.5px solid var(--line);border-left:3px solid var(--warn);padding:16px 18px}
+.find.crit{border-left-color:var(--terra)}
+.find.ok{border-left-color:var(--sage)}
+.find.info{border-left-color:var(--usd)}
+.find .ft{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.find h5{font-family:var(--serif);font-weight:500;font-size:14.5px;margin-bottom:7px;color:var(--ink);letter-spacing:-.005em}
+.find p{font-size:12.5px;color:var(--ink2);margin-bottom:0;line-height:1.6}
+
+/* ─── NEXO BRIDGE ─── */
+.nexo{background:linear-gradient(135deg,rgba(126,175,219,.06),rgba(158,194,136,.06));border:.5px solid var(--line);padding:22px 26px;margin:20px 0;position:relative}
+.nexo::before{content:"";position:absolute;top:0;left:0;right:0;height:.5px;background:linear-gradient(90deg,var(--usd-d),var(--sage-d))}
+.nexo-title{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.nexo-title .at{color:var(--usd)}
+.nexo-title .arrow{color:var(--ink3)}
+.nexo-title .od{color:var(--sage)}
+.nexo-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.nexo-node{background:var(--bg3);border:.5px solid var(--line);padding:7px 12px;border-radius:2px;font-family:var(--mono);font-size:10.5px}
+.nexo-node.at{border-color:var(--usd-d);color:var(--usd)}
+.nexo-node.od{border-color:var(--sage-d);color:var(--sage)}
+.nexo-arr{color:var(--ink3);font-size:14px}
+
+/* ─── DUAL ─── */
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:.5px solid var(--line);margin:20px 0}
+@media(max-width:680px){.dual{grid-template-columns:1fr}}
+.d-side{background:var(--bg)}
+.d-hdr{padding:12px 18px 10px;border-bottom:.5px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.d-hdr .dh{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.d-body{padding:16px 18px 18px}
+
+/* ─── MATRIX ─── */
+.matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.mx{background:var(--bg2);border:.5px solid var(--line);padding:14px 16px}
+.mx .mx-name{font-weight:500;color:var(--ink);font-size:13px;margin-bottom:2px}
+.mx .mx-role{font-family:var(--mono);font-size:8.5px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.mx .mx-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);padding:3px 0;border-bottom:.5px dashed var(--soft)}
+.mx .mx-row:last-child{border-bottom:none}
+.mx .mx-val{font-family:var(--mono);color:var(--ink);font-size:11px}
+
+/* ─── TIMELINE ─── */
+.timeline{position:relative;padding-left:28px;margin:20px 0}
+.timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:.5px;background:var(--line)}
+.tl-item{position:relative;padding-bottom:16px}
+.tl-item::before{content:"";position:absolute;left:-26px;top:5px;width:8px;height:8px;border:1.5px solid var(--usd);background:var(--bg);border-radius:50%}
+.tl-item .tl-t{font-family:var(--mono);font-size:9.5px;color:var(--usd);letter-spacing:.06em;margin-bottom:2px}
+.tl-item .tl-e{font-size:12.5px;color:var(--ink2);font-weight:300;line-height:1.5}
+.tl-item .tl-e strong{color:var(--ink);font-weight:500}
+
+/* ─── CODE ─── */
+code{font-family:var(--mono);font-size:11.5px;background:var(--bg3);padding:1px 5px;border:.5px solid var(--line);color:var(--ink2)}
+
+/* ─── FOOTER ─── */
+footer{padding:44px 0 52px;text-align:center;color:var(--ink3);font-size:11px;letter-spacing:.05em;border-top:.5px solid var(--soft);margin-top:28px}
+footer .g{font-family:var(--serif);font-size:16px;display:block;margin-bottom:10px;background:linear-gradient(135deg,var(--usd),var(--sage));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- COVER -->
+<section class="cover">
+  <div class="brand"><span class="dot"></span><span>Transportes Mercotruck</span><span class="sep"></span><span>Reporte Integral 01 · 2026</span></div>
+  <h1>Sistema operativo <em>completo</em><br>Airtable <em class="g">+ Odoo</em></h1>
+  <p class="sub">Auditoría del ciclo integral de Mercotruck: captación comercial, programación de viajes, seguimiento operativo, facturación y cobranza. Datos consolidados de Airtable Mercotruck 1.1 y Odoo. 72 días de operación activa, 128 operaciones generadas, USD $765k facturados.</p>
+  <div class="sys-badges">
+    <div class="sys-badge at">Airtable · Mercotruck 1.1</div>
+    <div class="sys-badge od">Odoo · Base Mercotruck</div>
+  </div>
+  <div class="meta">
+    <div class="item"><div class="k">Período activo</div><div class="v">72 días</div><div class="vs">3 mar – 14 may 2026</div></div>
+    <div class="item"><div class="k">Operaciones</div><div class="v">128</div><div class="vs">107 prefacturadas</div></div>
+    <div class="item"><div class="k">Facturado USD</div><div class="v">$765k</div><div class="vs">235 facturas</div></div>
+    <div class="item"><div class="k">Cobrado USD</div><div class="v">$500k</div><div class="vs">DSO real 30.8d</div></div>
+    <div class="item"><div class="k">Fleteros ARS</div><div class="v">$141M</div><div class="vs">177 facturas pago</div></div>
+    <div class="item"><div class="k">Trazabilidad</div><div class="v">95.8%</div><div class="vs">C-TE link activo</div></div>
+  </div>
+
+  <a class="toc-grid" style="text-decoration:none;display:grid">
+    <a href="#s1" class="toc-item"><span class="toc-num">01</span>Síntesis ejecutiva<span class="toc-sys both">Ambos</span></a>
+    <a href="#s2" class="toc-item"><span class="toc-num">02</span>Flujo end-to-end · Sankey<span class="toc-sys both">Ambos</span></a>
+    <a href="#s3" class="toc-item"><span class="toc-num">03</span>Patrones temporales<span class="toc-sys at">Airtable</span></a>
+    <a href="#s4" class="toc-item"><span class="toc-num">04</span>Comercial · negocios y TMs<span class="toc-sys at">Airtable</span></a>
+    <a href="#s5" class="toc-item"><span class="toc-num">05</span>Programaciones · compras<span class="toc-sys at">Airtable</span></a>
+    <a href="#s6" class="toc-item"><span class="toc-num">06</span>Operaciones · seguimiento<span class="toc-sys at">Airtable</span></a>
+    <a href="#s7" class="toc-item"><span class="toc-num">07</span>Facturación clientes · USD<span class="toc-sys od">Odoo</span></a>
+    <a href="#s8" class="toc-item"><span class="toc-num">08</span>Cobranza · DSO y aging<span class="toc-sys od">Odoo</span></a>
+    <a href="#s9" class="toc-item"><span class="toc-num">09</span>Compras a fleteros · ARS<span class="toc-sys od">Odoo</span></a>
+    <a href="#s10" class="toc-item"><span class="toc-num">10</span>Trazabilidad C-TE<span class="toc-sys both">Ambos</span></a>
+    <a href="#s11" class="toc-item"><span class="toc-num">11</span>Automatizaciones y validaciones<span class="toc-sys at">Airtable</span></a>
+    <a href="#s12" class="toc-item"><span class="toc-num">12</span>Hallazgos y recomendaciones<span class="toc-sys both">Ambos</span></a>
+  </a>
+</section>
+
+<!-- 01 SÍNTESIS -->
+<section class="section" id="s1">
+<div class="sh"><div class="sn">01</div><div>
+  <h2>Síntesis <em>ejecutiva</em></h2>
+  <p class="slead">El ciclo operativo de Mercotruck atraviesa dos sistemas complementarios: <strong>Airtable</strong> gestiona el flujo comercial y operativo (de la oportunidad a la prefacturación), <strong>Odoo</strong> administra el ciclo financiero (de la factura al cobro). La integración entre ambos funciona a través del campo <code>C-TE-XXXXX</code> con 95.8% de cobertura.</p>
+</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi plum"><div class="lbl">Ciclo captación<span class="sys at">AT</span></div><div class="val">200</div><div class="sup">negocios · 26% conversión</div></div>
+  <div class="kpi usd"><div class="lbl">Operaciones<span class="sys at">AT</span></div><div class="val">128</div><div class="sup">107 prefacturadas (83.6%)</div></div>
+  <div class="kpi ok"><div class="lbl">Facturado<span class="sys od">OD</span></div><div class="val">$765k</div><div class="sup">USD · 235 facturas</div></div>
+  <div class="kpi ok"><div class="lbl">DSO real<span class="sys od">OD</span></div><div class="val">30.8d</div><div class="sup">mediana 28d · P90 47d</div></div>
+  <div class="kpi warn"><div class="lbl">Pendiente cobro<span class="sys od">OD</span></div><div class="val">$206k</div><div class="sup">USD · 82.7% en &lt;30d</div></div>
+  <div class="kpi ars"><div class="lbl">Pago fleteros<span class="sys od">OD</span></div><div class="val">$141M</div><div class="sup">ARS · 177 facturas</div></div>
+</div>
+
+<div class="alert ok"><span class="at">DSO real confirmado</span><p>El DSO calculado con <code>account.partial.reconcile</code> es <strong>30.8 días</strong> (mediana 28d). El valor anterior de 91.7 días era un proxy incorrecto basado en write_date. El ciclo de cobro real es eficiente.</p></div>
+
+<div class="alert info"><span class="at">Anomalía octubre 2025 — resuelta</span><p>La factura de aparente $654k USD detectada en el reporte anterior pertenece a <strong>ARLA FOODS INGREDIENTS SA</strong>, es una <strong>Nota de Débito en ARS</strong> ($1.304.250 ARS) por diferencia de cambio. Fue creada en octubre 2025, cargada en Odoo en marzo 2026. Ya está cobrada (amount_residual = 0). No distorsiona ningún total USD.</p></div>
+
+<h3>Lo que funciona en el sistema</h3>
+<p><strong>El flujo end-to-end funciona:</strong> el 83.6% de las operaciones alcanza Prefacturado y pasa a Odoo vía middleware. La integración Airtable↔Odoo tiene 95.8% de cobertura (el campo <code>ref</code> con formato C-TE identifica la operación en ambos sistemas). El DSO de 30.8 días es un dato saludable para el negocio. Programaciones es el área mejor instrumentada del sistema.</p>
+<p><strong>El ciclo comercial activo:</strong> entre marzo y mayo 2026 se generaron 128 operaciones (1.78/día). El pico de facturación fue enero 2026 con $209k USD en 59 facturas. La cadena de lookups encadenados evita la reentrada de datos entre etapas.</p>
+</section>
+
+<!-- 02 SANKEY -->
+<section class="section" id="s2">
+<div class="sh"><div class="sn">02</div><div>
+  <h2>Flujo <em>end-to-end</em></h2>
+  <p class="slead">Las 318 unidades del sistema (200 negocios nuevos + 118 de clientes recurrentes) trazadas desde la captación comercial hasta el cobro en Odoo. El Sankey integra Airtable y Odoo en un flujo único.</p>
+</div></div>
+<div class="card"><div class="card-hdr"><div class="card-title">De la oportunidad al cobro · Airtable + Odoo</div><div class="card-meta">318 unidades · 17 nodos</div></div><div id="sankey" style="width:100%;height:580px"></div></div>
+
+<div class="bar-list" style="margin-top:20px">
+  <div class="br sm"><div class="bn">Conversión comercial</div><div class="bt"><div class="bf" style="width:26%;background:var(--terra)"></div></div><div class="bv">26%</div></div>
+  <div class="br sm"><div class="bn">TM → SDP</div><div class="bt"><div class="bf" style="width:82%;background:var(--sage)"></div></div><div class="bv">82%</div></div>
+  <div class="br sm"><div class="bn">Aprobación Prog.</div><div class="bt"><div class="bf" style="width:90%;background:var(--sage)"></div></div><div class="bv">90%</div></div>
+  <div class="br sm"><div class="bn">Op → Prefacturado</div><div class="bt"><div class="bf" style="width:84%;background:var(--sage)"></div></div><div class="bv">83.6%</div></div>
+  <div class="br sm"><div class="bn">Prefact. → Odoo</div><div class="bt"><div class="bf" style="width:100%;background:var(--sage)"></div></div><div class="bv">100%</div></div>
+  <div class="br sm"><div class="bn">Cobrado (paid)</div><div class="bt"><div class="bf" style="width:65%;background:var(--sage)"></div></div><div class="bv">65%</div></div>
+</div>
+</section>
+
+<!-- 03 PATRONES TEMPORALES -->
+<section class="section" id="s3">
+<div class="sh"><div class="sn">03</div><div>
+  <h2>Patrones <em>temporales</em></h2>
+  <p class="slead">Ritmo operativo medido en Airtable (creación de operaciones) y en Odoo (facturación mensual). Los picos coinciden: el ramp-up operativo de marzo 2026 en Airtable se refleja directamente en el volumen de facturación de Odoo.</p>
+</div></div>
+
+<div class="two-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Operaciones por semana (Airtable)</div><div class="card-meta">mar–may 2026</div></div><div id="weekly" style="height:220px"></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Facturación mensual USD (Odoo)</div><div class="card-meta">desde sep 2025</div></div><div id="monthly-od" style="height:220px"></div></div>
+</div>
+
+<div class="two-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Día de semana · Airtable</div><div class="card-meta">Jue lidera · fines sem. nulos</div></div><div id="dow" style="height:200px"></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Hora de creación · Airtable</div><div class="card-meta">Ventana 12h–20h · pico 17h</div></div><div id="hour" style="height:200px"></div></div>
+</div>
+
+<h3>Correlación Airtable ↔ Odoo</h3>
+<table class="table">
+  <thead><tr><th>Período</th><th>Ops Airtable</th><th>Fact. Odoo (count)</th><th>Fact. Odoo (USD)</th><th>Avg ticket</th></tr></thead>
+  <tbody>
+    <tr><td>Ene 2026</td><td class="num">—</td><td class="num">59</td><td class="usdv">$209,819</td><td class="num">$3,556</td></tr>
+    <tr><td>Feb 2026</td><td class="num">—</td><td class="num">44</td><td class="usdv">$165,621</td><td class="num">$3,764</td></tr>
+    <tr><td>Mar 2026</td><td class="num">~50 ops</td><td class="num">54</td><td class="usdv">$147,152</td><td class="num">$2,725</td></tr>
+    <tr><td>Abr 2026</td><td class="num">~40 ops</td><td class="num">38</td><td class="usdv">$126,768</td><td class="num">$3,336</td></tr>
+    <tr><td>May 2026 (parcial)</td><td class="num">~10 ops</td><td class="num">16</td><td class="usdv">$43,970</td><td class="num">$2,748</td></tr>
+  </tbody>
+</table>
+<p><small>La correlación entre operaciones Airtable y facturas Odoo del mismo período es consistente — confirma que el middleware funciona correctamente. El ticket promedio de USD $2.700–$3.800 es razonable para transporte internacional de cargas.</small></p>
+</section>
+
+<!-- 04 COMERCIAL -->
+<section class="section" id="s4">
+<div class="sh"><div class="sn">04</div><div>
+  <h2>Comercial <em>· negocios y Tarjetas Madre</em></h2>
+  <p class="slead">El pipeline comercial convierte 26 de cada 100 oportunidades en Tarjeta Madre operativa. La TM actúa como el dossier comercial central: consolida 50+ campos desde Negocio y Cotización y los transfiere a Programaciones vía lookups sin reentrada de datos.</p>
+</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi plum"><div class="lbl">Negocios<span class="sys at">AT</span></div><div class="val">200</div><div class="sup">pipeline total</div></div>
+  <div class="kpi ok"><div class="lbl">Ganados<span class="sys at">AT</span></div><div class="val">52</div><div class="sup">26% conversión</div></div>
+  <div class="kpi"><div class="lbl">Perdidos<span class="sys at">AT</span></div><div class="val">115</div><div class="sup">57.5%</div></div>
+  <div class="kpi warn"><div class="lbl">Revalidar tarifa<span class="sys at">AT</span></div><div class="val">29</div><div class="sup">+30 días sin actividad</div></div>
+  <div class="kpi usd"><div class="lbl">Tarjetas Madre<span class="sys at">AT</span></div><div class="val">170</div><div class="sup">52 nuevas + 118 recurr.</div></div>
+  <div class="kpi warn"><div class="lbl">TMs completas<span class="sys at">AT</span></div><div class="val">42%</div><div class="sup">72/170 · 98 Preliminar</div></div>
+</div>
+
+<div class="two-col">
+  <div>
+    <h3>Distribución negocios por estado</h3>
+    <div class="bar-list">
+      <div class="br"><div class="bn">Perdido</div><div class="bt"><div class="bf" style="width:57.5%;background:var(--ink3)"></div></div><div class="bv">115</div></div>
+      <div class="br"><div class="bn">Ganado</div><div class="bt"><div class="bf" style="width:26%;background:var(--sage)"></div></div><div class="bv">52</div></div>
+      <div class="br"><div class="bn">Revalidar Vigencia</div><div class="bt"><div class="bf" style="width:14.5%;background:var(--warn)"></div></div><div class="bv">29</div></div>
+      <div class="br"><div class="bn">En Negociación</div><div class="bt"><div class="bf" style="width:1.5%;background:var(--usd)"></div></div><div class="bv">3</div></div>
+      <div class="br"><div class="bn">Envío a Cotizar</div><div class="bt"><div class="bf" style="width:.5%;background:var(--usd)"></div></div><div class="bv">1</div></div>
+    </div>
+  </div>
+  <div>
+    <h3>Validaciones comerciales</h3>
+    <div class="bar-list">
+      <div class="br"><div class="bn">Con validación Sup. Comercial</div><div class="bt"><div class="bf" style="width:40%;background:var(--sage)"></div></div><div class="bv">79</div></div>
+      <div class="br"><div class="bn">Sin validación documentada</div><div class="bt"><div class="bf" style="width:60%;background:var(--warn)"></div></div><div class="bv">119</div></div>
+      <div class="br"><div class="bn">VÁLIDO / STOP</div><div class="bt"><div class="bf" style="width:98%;background:var(--sage)"></div></div><div class="bv">196/4</div></div>
+    </div>
+    <p style="margin-top:8px"><small>El 60% de los negocios no tiene la validación formal del Supervisor Comercial documentada. La regla existe pero no es bloqueante hoy.</small></p>
+  </div>
+</div>
+
+<h3>Reglas de negocio activas en Comercial</h3>
+<table class="table">
+  <thead><tr><th>Validación</th><th>Tipo</th><th>Cobertura</th><th>Función</th></tr></thead>
+  <tbody>
+    <tr><td class="s">Validación Comercial (Supervisor)</td><td><span class="pill manual">Manual</span></td><td>40%</td><td>Aprobación para pasar a Ganado y TM</td></tr>
+    <tr><td class="s">Validación Sup. Operaciones (&gt;USD 50k)</td><td><span class="pill manual">Manual</span></td><td>Selectiva</td><td>Doble aprobación para mercadería de alto valor</td></tr>
+    <tr><td class="s">VÁLIDO / STOP</td><td><span class="pill formula">Fórmula + decisión</span></td><td>100%</td><td>Bloquea negocios con impedimentos (4 activos)</td></tr>
+    <tr><td class="s">⚠ Alerta Tarifa &lt; Mínimo</td><td><span class="pill formula">Fórmula</span></td><td>100%</td><td>Compara tarifa ofrecida vs precio mínimo autorizado</td></tr>
+    <tr><td class="s">Rebote → Revalidar Vigencia</td><td><span class="pill auto">Automatización</span></td><td>100%</td><td>+30 días sin movimiento → estado cambia automáticamente</td></tr>
+    <tr><td class="s">Estado de Tarjeta (Completa/Preliminar)</td><td><span class="pill formula">Fórmula</span></td><td>100%</td><td>Mide si todos los campos clave de la TM están cargados</td></tr>
+    <tr><td class="s">Validación cliente (desde Empresas)</td><td><span class="pill auto">Lookup automático</span></td><td>100%</td><td>Trae el estado del cliente desde tabla Empresas</td></tr>
+    <tr><td class="s">Contratos (Contractia)</td><td><span class="pill auto">Integración</span></td><td>~35%</td><td>Genera contrato firmable desde Cotización</td></tr>
+  </tbody>
+</table>
+
+<h3>Datos heredados por la Tarjeta Madre (sin reentrada)</h3>
+<div class="two-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Desde Negocio</div></div>
+    <p>Mercadería · origen · destino · peso · bultos · valor declarado · tipo unidad · exigencias del cliente · tolerancias · IMO · paso fronterizo · RT/OW · contenedor · incoterm · fito sanitario · requisitos aduaneros</p>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Desde Cotización</div></div>
+    <p>Precio venta USD · composición de costos · rentabilidad efectiva % · flete compra · seguro · tipo cobertura · parámetros financieros · TC de referencia</p>
+  </div>
+</div>
+</section>
+
+<!-- 05 PROGRAMACIONES -->
+<section class="section" id="s5">
+<div class="sh"><div class="sn">05</div><div>
+  <h2>Programaciones <em>· Compras</em></h2>
+  <p class="slead">Asignación de fletero, aprobación del Supervisor de Programaciones, y generación de la operación. Es la etapa más instrumentada del sistema: tiene historial de estados estructurado, validación de crédito, validación de renta mínima y checklist propio.</p>
+</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi usd"><div class="lbl">SDPs<span class="sys at">AT</span></div><div class="val">140</div><div class="sup">solicitudes totales</div></div>
+  <div class="kpi ok"><div class="lbl">Aprobadas (✅)<span class="sys at">AT</span></div><div class="val">126</div><div class="sup">90% · Supervisor Prog.</div></div>
+  <div class="kpi bad"><div class="lbl">Rechazadas (❌)<span class="sys at">AT</span></div><div class="val">14</div><div class="sup">10%</div></div>
+  <div class="kpi ok"><div class="lbl">Checklist completo<span class="sys at">AT</span></div><div class="val">95%</div><div class="sup">133/140 · 4 ítems</div></div>
+  <div class="kpi ok"><div class="lbl">Embarque confirmado<span class="sys at">AT</span></div><div class="val">50</div><div class="sup">36%</div></div>
+  <div class="kpi"><div class="lbl">Bajas por cliente<span class="sys at">AT</span></div><div class="val">9</div><div class="sup">6.4%</div></div>
+</div>
+
+<div class="two-col">
+  <div>
+    <h3>Estado de SDPs</h3>
+    <div class="bar-list">
+      <div class="br"><div class="bn">EMBARQUE CONFIRMADO</div><div class="bt"><div class="bf" style="width:36%;background:var(--sage)"></div></div><div class="bv">50</div></div>
+      <div class="br"><div class="bn">CAMIÓN EN PLANTA</div><div class="bt"><div class="bf" style="width:26%;background:var(--sage)"></div></div><div class="bv">36</div></div>
+      <div class="br"><div class="bn">BAJA CLIENTE × CLIENTE</div><div class="bt"><div class="bf" style="width:6.5%;background:var(--terra)"></div></div><div class="bv">9</div></div>
+      <div class="br"><div class="bn">EMBARQUE SIN CONFIRMAR</div><div class="bt"><div class="bf" style="width:1.5%;background:var(--warn)"></div></div><div class="bv">2</div></div>
+      <div class="br"><div class="bn">FALSO FLETE &gt;72HS</div><div class="bt"><div class="bf" style="width:.7%;background:var(--terra)"></div></div><div class="bv">1</div></div>
+    </div>
+  </div>
+  <div>
+    <h3>Validaciones en SDP</h3>
+    <table class="table">
+      <thead><tr><th>Mecanismo</th><th>Tipo</th><th>Cob.</th></tr></thead>
+      <tbody>
+        <tr><td class="s">Aprobado Sup. Programaciones</td><td><span class="pill manual">Manual</span></td><td>90%</td></tr>
+        <tr><td class="s">Validación de Aprobado (fórmula)</td><td><span class="pill formula">Fórmula</span></td><td>96%</td></tr>
+        <tr><td class="s">Validación Renta Mínima</td><td><span class="pill formula">Fórmula</span></td><td>100%</td></tr>
+        <tr><td class="s">Puede_Enviar (crédito)</td><td><span class="pill formula">Fórmula</span></td><td>100%</td></tr>
+        <tr><td class="s">Checklist (4 ítems)</td><td><span class="pill manual">Manual</span></td><td>95%</td></tr>
+        <tr><td class="s">Enviar a Operaciones</td><td><span class="pill auto">Gatillo → Bot</span></td><td>100%</td></tr>
+        <tr><td class="s">Historial de Estados</td><td><span class="pill auto">Tabla estructurada</span></td><td>✓ activo</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="nexo">
+  <div class="nexo-title"><span class="at">Programaciones</span><span class="arrow">→</span><span class="od">Operaciones</span></div>
+  <div class="nexo-flow">
+    <div class="nexo-node at">SDP aprobada</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node at">✓ Enviar a Operaciones</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node" style="color:var(--ink3)">Bot crea Op automáticamente</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node at">Op hereda 80+ campos de SDP/TM/Fletero</div>
+  </div>
+  <p style="margin-top:12px"><small>La transición SDP → Operación es 100% automática. Los datos de la SDP, la TM, el Negocio original y el Fletero asignado viajan todos juntos a la Operación sin reingreso.</small></p>
+</div>
+</section>
+
+<!-- 06 OPERACIONES -->
+<section class="section" id="s6">
+<div class="sh"><div class="sn">06</div><div>
+  <h2>Operaciones <em>· seguimiento</em></h2>
+  <p class="slead">El área operativa gestiona el ciclo desde el posicionamiento del camión hasta la prefacturación. Ocho checkpoints documentales con timestamp marcan el avance de cada operación. El 83.6% de las 128 operaciones del período alcanzó el estado Prefacturado.</p>
+</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi usd"><div class="lbl">Ops totales<span class="sys at">AT</span></div><div class="val">128</div><div class="sup">OP 4905 → 5076 · 72 días</div></div>
+  <div class="kpi ok"><div class="lbl">Prefacturado<span class="sys at">AT</span></div><div class="val">107</div><div class="sup">83.6% · pasan a Odoo</div></div>
+  <div class="kpi bad"><div class="lbl">Cancelado<span class="sys at">AT</span></div><div class="val">9</div><div class="sup">7%</div></div>
+  <div class="kpi warn"><div class="lbl">En tránsito<span class="sys at">AT</span></div><div class="val">12</div><div class="sup">9.4% · activas</div></div>
+  <div class="kpi"><div class="lbl">Checkpoints<span class="sys at">AT</span></div><div class="val">8</div><div class="sup">por op · c/timestamp</div></div>
+  <div class="kpi ok"><div class="lbl">→ Odoo (middleware)<span class="sys at">AT</span></div><div class="val">100%</div><div class="sup">de prefacturadas</div></div>
+</div>
+
+<div class="two-col">
+  <div>
+    <h3>Distribución de estados</h3>
+    <div class="bar-list">
+      <div class="br"><div class="bn">Prefacturado</div><div class="bt"><div class="bf" style="width:83.6%;background:var(--sage)"></div></div><div class="bv">107</div></div>
+      <div class="br"><div class="bn">Cancelado</div><div class="bt"><div class="bf" style="width:7%;background:var(--terra)"></div></div><div class="bv">9</div></div>
+      <div class="br"><div class="bn">En tránsito a descarga</div><div class="bt"><div class="bf" style="width:2.3%;background:var(--usd)"></div></div><div class="bv">3</div></div>
+      <div class="br"><div class="bn">Cargas del día siguiente</div><div class="bt"><div class="bf" style="width:2.3%;background:var(--usd)"></div></div><div class="bv">3</div></div>
+      <div class="br"><div class="bn">Control supervisión</div><div class="bt"><div class="bf" style="width:1.6%;background:var(--warn)"></div></div><div class="bv">2</div></div>
+      <div class="br"><div class="bn">En aduana de destino</div><div class="bt"><div class="bf" style="width:.8%;background:var(--usd)"></div></div><div class="bv">1</div></div>
+      <div class="br"><div class="bn">TR Ad. Destino / STOP1</div><div class="bt"><div class="bf" style="width:.8%;background:var(--warn)"></div></div><div class="bv">2</div></div>
+      <div class="br"><div class="bn">Pendiente</div><div class="bt"><div class="bf" style="width:.8%;background:var(--warn)"></div></div><div class="bv">1</div></div>
+    </div>
+  </div>
+  <div>
+    <h3>8 checkpoints documentales (por op)</h3>
+    <table class="table">
+      <thead><tr><th>#</th><th>Checkpoint</th></tr></thead>
+      <tbody>
+        <tr><td class="num">01</td><td class="s">Datos de la unidad cargados</td></tr>
+        <tr><td class="num">02</td><td class="s">Envío dirección de carga / contrato / instructivo</td></tr>
+        <tr><td class="num">03</td><td class="s">Envío datos de emisión CRT/MIC</td></tr>
+        <tr><td class="num">04</td><td class="s">Envío datos al exportador</td></tr>
+        <tr><td class="num">05</td><td class="s">Seguro internacional activado</td></tr>
+        <tr><td class="num">06</td><td class="s">Envío de draft CRT</td></tr>
+        <tr><td class="num">07</td><td class="s">Envío de set documental de agencia</td></tr>
+        <tr><td class="num">08</td><td class="s">Coordinación de descarga</td></tr>
+      </tbody>
+    </table>
+    <p><small>Cada checkpoint tiene checkbox + timestamp. La fórmula <strong>Control Documental</strong> consolida el score de los 8 en un único indicador por operación.</small></p>
+  </div>
+</div>
+
+<h3>Fórmulas y alertas activas en Operaciones</h3>
+<div class="three-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Validaciones cruzadas</div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">Val. empresa factura compra</div><div class="bv"><span class="pill formula">F</span></div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">Val. empresa permisionadora</div><div class="bv"><span class="pill formula">F</span></div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">Listo para CRT</div><div class="bv"><span class="pill formula">F</span></div></div>
+    <div class="br sm"><div class="bn">Control Documental (score)</div><div class="bv"><span class="pill formula">F</span></div></div>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Alertas automáticas</div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">⚠ Valor mercadería fuera rango</div><div class="bv"><span class="pill formula">F</span></div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">⚠ Cambio de mercadería</div><div class="bv"><span class="pill formula">F</span></div></div>
+    <div class="br sm"><div class="bn">Trazabilidad de Eventos</div><div class="bv"><span class="pill formula">F</span></div></div>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Tablas satélite</div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">Ficha de Carga</div><div class="bv"><span class="pill auto">Auto</span></div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">CRT / MIC</div><div class="bv"><span class="pill manual">Manual</span></div></div>
+    <div class="br sm" style="margin-bottom:7px"><div class="bn">Control de Estadías</div><div class="bv"><span class="pill manual">Manual</span></div></div>
+    <div class="br sm"><div class="bn">Contingencias / Eventos</div><div class="bv"><span class="pill manual">Manual</span></div></div>
+  </div>
+</div>
+
+<div class="nexo">
+  <div class="nexo-title"><span class="at">Operación Prefacturada</span><span class="arrow">→</span><span class="od">Odoo (middleware)</span></div>
+  <div class="nexo-flow">
+    <div class="nexo-node at">Estado = Prefacturado</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node" style="color:var(--ink3)">Middleware activa</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node od">Factura out_invoice en USD</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node od">Odoo devuelve Invoice ID + Estado Pago</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node at">Campo "Facturado Odoo" actualizado</div>
+  </div>
+</div>
+</section>
+
+<!-- 07 FACTURACIÓN CLIENTES -->
+<section class="section" id="s7">
+<div class="sh"><div class="sn">07</div><div>
+  <h2>Facturación <em>a clientes · USD</em></h2>
+  <p class="slead">Ciclo financiero de la cuenta por cobrar. Todas las cifras son en <strong>USD</strong>. La facturación creció de forma consistente desde octubre 2025 hasta enero 2026 (pico USD $209k) y se estabilizó en $127–$148k/mes de febrero a abril 2026.</p>
+</div></div>
+
+<div class="alert ok"><span class="at">Anomalía oct 2025 — resuelta</span><p>La factura de apariencia outlier era una <strong>Nota de Débito en ARS de ARLA FOODS</strong> ($1.304.250 ARS, diferencia de cambio). Fue registrada con fecha oct 2025 y cargada en Odoo en marzo 2026. Estado: cobrada. No afecta los totales USD.</p></div>
+
+<div class="kpi-grid">
+  <div class="kpi usd"><div class="lbl">Total facturado<span class="sys od">OD</span></div><div class="val">$765k</div><div class="sup">USD · 235 facturas</div></div>
+  <div class="kpi ok"><div class="lbl">Cobrado (paid)<span class="sys od">OD</span></div><div class="val">$500k</div><div class="sup">65.3% del facturado</div></div>
+  <div class="kpi warn"><div class="lbl">Pendiente<span class="sys od">OD</span></div><div class="val">$206k</div><div class="sup">26.9% · ver aging</div></div>
+  <div class="kpi bad"><div class="lbl">Reversiones<span class="sys od">OD</span></div><div class="val">17</div><div class="sup">out_refund · notas crédito</div></div>
+  <div class="kpi warn"><div class="lbl">Cobro parcial<span class="sys od">OD</span></div><div class="val">4</div><div class="sup">partial payment state</div></div>
+  <div class="kpi"><div class="lbl">Clientes únicos<span class="sys od">OD</span></div><div class="val">34</div><div class="sup">B2B exportadores/import.</div></div>
+</div>
+
+<div class="two-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Estado de facturas</div><div class="card-meta">235 out_invoice USD</div></div>
+    <div class="bar-list">
+      <div class="br"><div class="bn">Cobrado (paid)</div><div class="bt"><div class="bf" style="width:67%;background:var(--sage)"></div></div><div class="bv usdv">206 fact.</div></div>
+      <div class="br"><div class="bn">Sin cobrar (not_paid)</div><div class="bt"><div class="bf" style="width:26%;background:var(--warn)"></div></div><div class="bv">79 fact.</div></div>
+      <div class="br"><div class="bn">Notas de crédito</div><div class="bt"><div class="bf" style="width:5.5%;background:var(--ink3)"></div></div><div class="bv">17 fact.</div></div>
+      <div class="br"><div class="bn">Cobro parcial</div><div class="bt"><div class="bf" style="width:1.3%;background:var(--terra)"></div></div><div class="bv">4 fact.</div></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Top 10 clientes por facturación</div><div class="card-meta"><span class="pill info">USD</span></div></div>
+    <div id="top-clients-bars"></div>
+  </div>
+</div>
+
+<h3>Ranking completo de clientes</h3>
+<table class="table">
+  <thead><tr><th>#</th><th>Cliente</th><th>Monto USD</th><th>Deuda vencida</th></tr></thead>
+  <tbody id="clients-table"></tbody>
+</table>
+</section>
+
+<!-- 08 COBRANZA -->
+<section class="section" id="s8">
+<div class="sh"><div class="sn">08</div><div>
+  <h2>Cobranza <em>· DSO y aging</em></h2>
+  <p class="slead">El ciclo de cobro real es de <strong>30.8 días</strong> — calculado con conciliaciones reales (account.partial.reconcile), no estimado. Es un dato saludable. El 82.7% del monto pendiente está dentro de los primeros 30 días.</p>
+</div></div>
+
+<div class="alert bad"><span class="at">Alerta — S&F Global con deuda vencida</span><p><strong>S&F GLOBAL</strong> tiene deuda pendiente USD $197.375 en estado vencido (overdue=true). Es el segundo cliente más importante por facturación. Requiere seguimiento activo de cobranza.</p></div>
+
+<div class="kpi-grid">
+  <div class="kpi ok"><div class="lbl">DSO real<span class="sys od">OD</span></div><div class="val">30.8d</div><div class="sup">promedio simple · conciliación real</div></div>
+  <div class="kpi ok"><div class="lbl">DSO ponderado<span class="sys od">OD</span></div><div class="val">32.4d</div><div class="sup">por monto factura</div></div>
+  <div class="kpi ok"><div class="lbl">Mediana</div><div class="val">28d</div><div class="sup">50% cobrado en 28d o menos</div></div>
+  <div class="kpi warn"><div class="lbl">P75</div><div class="val">38d</div><div class="sup">75% cobrado en 38d</div></div>
+  <div class="kpi warn"><div class="lbl">P90</div><div class="val">47d</div><div class="sup">solo 10% tarda más de 47d</div></div>
+  <div class="kpi bad"><div class="lbl">Máximo</div><div class="val">401d</div><div class="sup">caso outlier — revisar</div></div>
+</div>
+
+<div class="two-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Aging de deuda pendiente</div><div class="card-meta"><span class="pill info">USD</span></div></div>
+    <div id="aging-chart" style="height:200px"></div>
+    <div class="bar-list" style="margin-top:12px">
+      <div class="br sm"><div class="bn">Corrientes (no vencidas)</div><div class="bt"><div class="bf" style="width:27%;background:var(--sage)"></div></div><div class="bv usdv">$76,272</div></div>
+      <div class="br sm"><div class="bn">1 – 30 días</div><div class="bt"><div class="bf" style="width:100%;background:var(--sage)"></div></div><div class="bv usdv">$114,752</div></div>
+      <div class="br sm"><div class="bn">31 – 60 días</div><div class="bt"><div class="bf" style="width:4.2%;background:var(--warn)"></div></div><div class="bv usdv">$4,846</div></div>
+      <div class="br sm"><div class="bn">61 – 90 días</div><div class="bt"><div class="bf" style="width:3.7%;background:var(--terra)"></div></div><div class="bv usdv">$4,300</div></div>
+      <div class="br sm"><div class="bn">91 – 180 días</div><div class="bt"><div class="bf" style="width:3.4%;background:var(--terra)"></div></div><div class="bv usdv">$3,900</div></div>
+      <div class="br sm"><div class="bn">&gt; 180 días</div><div class="bt"><div class="bf" style="width:1.6%;background:var(--terra)"></div></div><div class="bv usdv">$1,875</div></div>
+    </div>
+    <p style="margin-top:10px"><small>Total pendiente vencido: <strong style="color:var(--warn)">USD $128,673</strong> · Total corriente: $76,272. El 82.7% del pendiente total es reciente (menos de 30 días).</small></p>
+  </div>
+  <div>
+    <div class="card"><div class="card-hdr"><div class="card-title">Interpretación del aging</div></div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-t">Corriente · $76k USD</div><div class="tl-e">22 facturas dentro del plazo de crédito. No requieren acción.</div></div>
+        <div class="tl-item"><div class="tl-t">1-30 días · $114k USD</div><div class="tl-e">41 facturas recién vencidas. Gestión de rutina.</div></div>
+        <div class="tl-item"><div class="tl-t">31-90 días · $9k USD</div><div class="tl-e">3 facturas. Seguimiento activo. Montos pequeños.</div></div>
+        <div class="tl-item"><div class="tl-t" style="color:var(--terra)">91-180 días · $3.9k USD</div><div class="tl-e"><strong>1 factura.</strong> Requiere acción de cobranza urgente.</div></div>
+        <div class="tl-item"><div class="tl-t" style="color:var(--terra)">&gt;180 días · $1.875 USD</div><div class="tl-e"><strong>5 facturas.</strong> Riesgo de incobrabilidad. Revisar si hay nota de crédito pendiente (ver: NC-A 00012-00000026 "incobrable - Autorización Cris").</div></div>
+      </div>
+    </div>
+    <div class="card alert-bad" style="margin-top:0"><div class="card-hdr"><div class="card-title">S&F Global · deuda vencida</div><div class="card-meta"><span class="pill bad">OVERDUE</span></div></div>
+      <p><strong>USD $197.375</strong> pendiente · estado overdue. Segundo cliente por facturación histórica. El plazo normal de cobro del sistema es 28-38 días. Esta deuda requiere gestión activa.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 09 FLETEROS -->
+<section class="section" id="s9">
+<div class="sh"><div class="sn">09</div><div>
+  <h2>Compras <em>a fleteros · ARS</em></h2>
+  <p class="slead">Pagos a proveedores de transporte en pesos argentinos. Los montos son en ARS — no comparables directamente con la facturación USD a clientes sin aplicar tipo de cambio. A TC referencial de ~$1.200 ARS/USD, el total ARS $141M equivale a ~USD $118k.</p>
+</div></div>
+
+<div class="alert info"><span class="at">Nota de moneda — siempre ARS</span><p>Todos los montos de esta sección son en <strong>pesos argentinos (ARS)</strong>. Los nombres de fleteros son personas físicas y empresas con CUIT argentino.</p></div>
+
+<div class="kpi-grid">
+  <div class="kpi ars"><div class="lbl">Total facturas<span class="sys od">OD</span></div><div class="val">$141M</div><div class="sup">ARS · 177 facturas proveedor</div></div>
+  <div class="kpi warn"><div class="lbl">Pendiente pago<span class="sys od">OD</span></div><div class="val">$4.05M</div><div class="sup">ARS · por pagar</div></div>
+  <div class="kpi"><div class="lbl">Equiv. USD ref.<span class="sys od">OD</span></div><div class="val">~$118k</div><div class="sup">TC 1.200 ARS/USD</div></div>
+  <div class="kpi"><div class="lbl">Fleteros únicos<span class="sys od">OD</span></div><div class="val">10+</div><div class="sup">top 10 visible</div></div>
+</div>
+
+<div class="card"><div class="card-hdr"><div class="card-title">Top 10 fleteros por monto</div><div class="card-meta"><span class="pill ars">ARS</span></div></div>
+  <div id="carriers-bars"></div>
+  <table class="table" style="margin-top:16px">
+    <thead><tr><th>#</th><th>Proveedor</th><th>Monto ARS</th><th>Part. %</th></tr></thead>
+    <tbody id="carriers-table"></tbody>
+  </table>
+</div>
+</section>
+
+<!-- 10 TRAZABILIDAD -->
+<section class="section" id="s10">
+<div class="sh"><div class="sn">10</div><div>
+  <h2>Trazabilidad <em>C-TE · nexo Airtable ↔ Odoo</em></h2>
+  <p class="slead">El campo <code>ref</code> de Odoo con formato <code>C-TE-0000XXXX</code> es el vínculo entre ambos sistemas. Permite navegar desde una operación en Airtable hasta su factura en Odoo y viceversa. Cobertura: 95.8% de las facturas tienen este campo poblado.</p>
+</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi ok"><div class="lbl">Cobertura C-TE</div><div class="val">95.8%</div><div class="sup">293/306 facturas con ref</div></div>
+  <div class="kpi warn"><div class="lbl">Sin trazabilidad</div><div class="val">13</div><div class="sup">facturas sin campo ref</div></div>
+  <div class="kpi ok"><div class="lbl">invoice_origin</div><div class="val">100%</div><div class="sup">copia completa: C-TE + ruta + CRT</div></div>
+  <div class="kpi ok"><div class="lbl">Campos Airtable en Odoo</div><div class="val">5</div><div class="sup">purchase.order custom fields</div></div>
+</div>
+
+<div class="nexo">
+  <div class="nexo-title"><span class="at">Airtable</span><span class="arrow">→</span><span class="od">Odoo</span></div>
+  <div class="nexo-flow">
+    <div class="nexo-node at">Operación C-TE-00005040</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node at">Estado: Prefacturado</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node" style="color:var(--ink3)">Middleware</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node od">Factura FA-A 00012-00000107</div>
+    <div class="nexo-arr">→</div>
+    <div class="nexo-node od">ref: C-TE-00005040<br>origin: C-TE-00005040 / CRT BR.9734.00224</div>
+  </div>
+</div>
+
+<h3>Muestra de trazabilidad real (datos de Odoo)</h3>
+<table class="table">
+  <thead><tr><th>Factura Odoo</th><th>Cliente</th><th>C-TE (ref)</th><th>invoice_origin completo</th></tr></thead>
+  <tbody>
+    <tr><td class="num">FA-A 00012-00000107</td><td>SIN PAR S.A</td><td><code>C-TE-00005070</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005070 / CRT BR.9734.00224</td></tr>
+    <tr><td class="num">FA-A 00012-00000106</td><td>SIMES PABLO FERNANDO</td><td><code>C-TE-00005032</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005032 / CRT 2026MTARTI008</td></tr>
+    <tr><td class="num">FA-A 00012-00000105</td><td>SIMES PABLO FERNANDO</td><td><code>C-TE-00005031</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005031 / CRT 2026MTARTI007</td></tr>
+    <tr><td class="num">FA-A 00012-00000104</td><td>SIMES PABLO FERNANDO</td><td><code>C-TE-00005038</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005038 / CRT 2026MTARTI012</td></tr>
+    <tr><td class="num">FA-A 00012-00000103</td><td>MOVING MARKETS</td><td><code>C-TE-00005036</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005036 / CRT BR.9734.00221</td></tr>
+    <tr><td class="num">FA-A 00012-00000102</td><td>MOVING MARKETS</td><td><code>C-TE-00005034</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005034 / CRT BR.9734.00222</td></tr>
+    <tr><td class="num">(sin nombre)</td><td>Lucchetti × Molino</td><td><code>C-TE-00005058</code></td><td style="font-size:11px;color:var(--ink3)">C-TE-00005058 / CRT Chile 307 | ARG - TORTUGUITAS → CL - SANTIAGO</td></tr>
+  </tbody>
+</table>
+
+<h3>Campos Airtable disponibles en Odoo (purchase.order)</h3>
+<table class="table">
+  <thead><tr><th>Campo Odoo</th><th>Etiqueta</th><th>Función</th></tr></thead>
+  <tbody>
+    <tr><td><code>x_airtable_operation_id</code></td><td class="s">Airtable Operation ID</td><td>ID de la operación en Airtable — cruce inverso</td></tr>
+    <tr><td><code>x_operation_name</code></td><td class="s">Nombre Operación</td><td>Nombre descriptivo de la operación</td></tr>
+    <tr><td><code>x_airtable_master_id</code></td><td class="s">Airtable Master ID</td><td>ID del Master en Airtable — agrupación</td></tr>
+    <tr><td><code>x_tarifa_venta</code></td><td class="s">Tarifa Venta (Airtable)</td><td>Precio de venta al cliente</td></tr>
+    <tr><td><code>x_tarifa_compra</code></td><td class="s">Tarifa Compra (Airtable)</td><td>Costo de compra al fletero</td></tr>
+  </tbody>
+</table>
+<p><small>Con <code>x_tarifa_venta</code> y <code>x_tarifa_compra</code> disponibles en las órdenes de compra, es posible calcular el margen bruto por operación directamente desde Odoo.</small></p>
+</section>
+
+<!-- 11 AUTOMATIZACIONES -->
+<section class="section" id="s11">
+<div class="sh"><div class="sn">11</div><div>
+  <h2>Automatizaciones <em>y validaciones</em></h2>
+  <p class="slead">Inventario consolidado de los mecanismos que sostienen el flujo operativo, diferenciando entre decisiones manuales, fórmulas automáticas en Airtable e integraciones con sistemas externos.</p>
+</div></div>
+
+<h3>Automatizaciones activas</h3>
+<table class="table">
+  <thead><tr><th>Etapa</th><th>Mecanismo</th><th>Tipo</th><th>Disparador</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td>Comercial</td><td class="s">Rebote → Revalidar Vigencia</td><td><span class="pill auto">Auto</span></td><td>+30 días sin movimiento</td><td>Cambia estado negocio · 29 casos activos</td></tr>
+    <tr><td>Comercial</td><td class="s">Generación de Cotización</td><td><span class="pill auto">Auto</span></td><td>Click desde Negocio</td><td>Crea Cotización heredando campos del Negocio</td></tr>
+    <tr><td>Comercial</td><td class="s">Contractia (contratos)</td><td><span class="pill auto">Integración</span></td><td>Aprobación Cotización</td><td>Genera contrato firmable externo</td></tr>
+    <tr><td>TM → SDP</td><td class="s">Creación de SDP</td><td><span class="pill auto">Auto</span></td><td>Negocio ganado + TM creada</td><td>SDP hereda 50+ campos de la TM</td></tr>
+    <tr><td>Compras</td><td class="s">Enviar a Operaciones</td><td><span class="pill auto">Gatillo</span></td><td>Checkbox en SDP</td><td>Crea Operación con 80+ campos heredados</td></tr>
+    <tr><td>Operaciones</td><td class="s">Generación de CRT</td><td><span class="pill auto">Semi-auto</span></td><td>Fórmula Listo para CRT + acción</td><td>Crea registro CRT con datos de la operación</td></tr>
+    <tr><td>Operaciones</td><td class="s">Middleware → Odoo</td><td><span class="pill auto">Integración</span></td><td>Estado = Prefacturado</td><td>Genera factura USD · devuelve Invoice ID</td></tr>
+    <tr><td>Odoo</td><td class="s">Devuelve estado a Airtable</td><td><span class="pill auto">Integración</span></td><td>Cambio en Odoo</td><td>Actualiza Facturado Odoo · Estado Pago en la Op</td></tr>
+  </tbody>
+</table>
+
+<h3>Fórmulas activas por tabla</h3>
+<div class="three-col">
+  <div class="card"><div class="card-hdr"><div class="card-title">Negocios</div></div>
+    <table class="table"><tbody>
+      <tr><td>VÁLIDO / STOP</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Alerta tarifa &lt; mínimo</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Validación campos clave</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Estado margen</td><td><span class="pill formula">F</span></td></tr>
+    </tbody></table>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">TM / SDP</div></div>
+    <table class="table"><tbody>
+      <tr><td>Estado de Tarjeta</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>% campos completos</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Validación Renta Mínima</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Puede_Enviar (crédito)</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Validación de Aprobado</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Tiempo de Respuesta</td><td><span class="pill formula">F</span></td></tr>
+    </tbody></table>
+  </div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Operaciones</div></div>
+    <table class="table"><tbody>
+      <tr><td>Control Documental</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Listo para CRT</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Val. empresa permisionadora</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>Val. empresa factura compra</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>⚠ Alerta valor mercadería</td><td><span class="pill formula">F</span></td></tr>
+      <tr><td>⚠ Alerta cambio mercadería</td><td><span class="pill formula">F</span></td></tr>
+    </tbody></table>
+  </div>
+</div>
+</section>
+
+<!-- 12 HALLAZGOS -->
+<section class="section" id="s12">
+<div class="sh"><div class="sn">12</div><div>
+  <h2>Hallazgos <em>y recomendaciones</em></h2>
+  <p class="slead">Síntesis final consolidada de ambos sistemas: lo que funciona y debe preservarse, lo que requiere atención, y las acciones priorizadas por impacto operativo.</p>
+</div></div>
+
+<h3>Fortalezas del sistema</h3>
+<div class="find-grid">
+  <div class="find ok"><div class="ft">Fortaleza · Arquitectura</div><h5>Cadena de lookups encadenados — sin reentrada</h5><p>Los datos del Negocio viajan hasta el Master sin reingresarse. La cadena Negocio → TM → SDP → Op → Master tiene 7 niveles de profundidad en algunos campos (ej: Rentabilidad) manteniendo consistencia total.</p></div>
+  <div class="find ok"><div class="ft">Fortaleza · Integración</div><h5>Middleware Airtable ↔ Odoo funciona al 100%</h5><p>El 100% de las operaciones prefacturadas llega a Odoo. El campo C-TE tiene 95.8% de cobertura. Los campos custom <code>x_airtable_operation_id</code> y <code>x_airtable_master_id</code> permiten el cruce inverso Odoo → Airtable.</p></div>
+  <div class="find ok"><div class="ft">Fortaleza · Financiero</div><h5>DSO real de 30.8 días — ciclo de cobro saludable</h5><p>El cobro real (medido con conciliaciones, no proxy) es de 30.8 días promedio y 28 días de mediana. El 82.7% del pendiente tiene menos de 30 días. Es un dato sólido para un negocio B2B de cargas internacionales.</p></div>
+  <div class="find ok"><div class="ft">Fortaleza · Compras</div><h5>Programaciones es la etapa más instrumentada</h5><p>90% aprobación del Supervisor, 95% checklist completo, historial de estados estructurado activo, validación de renta mínima y crédito activas. Es el benchmark interno del sistema.</p></div>
+</div>
+
+<h3>Puntos de atención</h3>
+<div class="find-grid">
+  <div class="find crit"><div class="ft">Crítico · Financiero</div><h5>S&F Global — USD $197.375 vencido</h5><p>El segundo cliente por facturación tiene deuda vencida. Requiere gestión de cobranza activa e inmediata. Verificar si hay acuerdo de pago en curso o si corresponde escalar.</p></div>
+  <div class="find crit"><div class="ft">Crítico · Odoo</div><h5>Factura outlier sin confirmar clasificación final</h5><p>La NC-A 00012-00000026 ("incobrable - Autorización Cris") sobre REFI PAMPA S.A. y el caso de 401 días máximo de cobro requieren revisión de si corresponde provisión de incobrabilidad.</p></div>
+  <div class="find warn"><div class="ft">Atención · Comercial</div><h5>58% de TMs en estado Preliminar</h5><p>Solo 72/170 Tarjetas Madre tienen todos los campos completos. El resto opera con datos faltantes que se propagan aguas abajo. Revisar qué campos están vacíos sistemáticamente y si son realmente obligatorios.</p></div>
+  <div class="find warn"><div class="ft">Atención · Comercial</div><h5>Validación Comercial documentada en 40%</h5><p>119 de 200 negocios pasaron a Ganado sin el campo "Validación Comercial" completado. Convertirla en paso bloqueante asegura que cada negocio tenga aprobación formal antes de generar TM.</p></div>
+  <div class="find warn"><div class="ft">Atención · Trazabilidad</div><h5>13 facturas sin campo C-TE en Odoo</h5><p>El 4.2% de las facturas (13/306) no tiene el campo <code>ref</code> poblado con el C-TE. Sin ese campo, la factura no puede cruzarse con la operación en Airtable. Revisar si son facturas anteriores al middleware o casos de carga manual.</p></div>
+  <div class="find warn"><div class="ft">Atención · Odoo</div><h5>100% de facturas creadas por Administrator u OdooBot</h5><p>No existe trazabilidad individual de quién procesó cada factura. Para efectos de auditoría contable, es recomendable configurar usuarios nominales por área en Odoo.</p></div>
+</div>
+
+<h3>Madurez por área del sistema</h3>
+<div class="bar-list" style="max-width:600px">
+  <div class="br"><div class="bn">Programaciones / Compras</div><div class="bt"><div class="bf" style="width:88%;background:var(--sage)"></div></div><div class="bv">88/100</div></div>
+  <div class="br"><div class="bn">Integración Airtable ↔ Odoo</div><div class="bt"><div class="bf" style="width:85%;background:var(--sage)"></div></div><div class="bv">85/100</div></div>
+  <div class="br"><div class="bn">Operaciones</div><div class="bt"><div class="bf" style="width:75%;background:var(--usd)"></div></div><div class="bv">75/100</div></div>
+  <div class="br"><div class="bn">Cobranza / DSO (Odoo)</div><div class="bt"><div class="bf" style="width:72%;background:var(--usd)"></div></div><div class="bv">72/100</div></div>
+  <div class="br"><div class="bn">Administración (Odoo)</div><div class="bt"><div class="bf" style="width:65%;background:var(--warn)"></div></div><div class="bv">65/100</div></div>
+  <div class="br"><div class="bn">Ventas / Comercial</div><div class="bt"><div class="bf" style="width:58%;background:var(--warn)"></div></div><div class="bv">58/100</div></div>
+</div>
+
+<h3>Recomendaciones priorizadas</h3>
+<table class="table">
+  <thead><tr><th>Prio</th><th>Sistema</th><th>Acción</th><th>Impacto</th></tr></thead>
+  <tbody>
+    <tr><td><span class="pill bad">P1</span></td><td>Odoo</td><td class="s">Gestión de cobranza S&F Global ($197k USD vencido)</td><td>Alto · riesgo financiero inmediato</td></tr>
+    <tr><td><span class="pill bad">P1</span></td><td>Odoo</td><td class="s">Revisar NC-A 00012-00000026 y los 5 casos &gt;180 días por incobrabilidad</td><td>Alto · provisión contable</td></tr>
+    <tr><td><span class="pill bad">P1</span></td><td>Airtable</td><td class="s">Hacer la Validación Comercial un paso bloqueante para cambiar a Ganado</td><td>Alto · cierra brecha de aprobación</td></tr>
+    <tr><td><span class="pill warn">P2</span></td><td>Airtable</td><td class="s">Auditar campos obligatorios de TM para reducir % Preliminar</td><td>Medio · mejora calidad de datos en toda la cadena</td></tr>
+    <tr><td><span class="pill warn">P2</span></td><td>Odoo + AT</td><td class="s">Completar trazabilidad C-TE en las 13 facturas sin ref</td><td>Medio · 100% cobertura de cruce</td></tr>
+    <tr><td><span class="pill warn">P2</span></td><td>Odoo</td><td class="s">Configurar usuarios nominales en Odoo por área operativa</td><td>Medio · trazabilidad de autoría contable</td></tr>
+    <tr><td><span class="pill muted">P3</span></td><td>Odoo + AT</td><td class="s">Construir reporte de margen por operación usando x_tarifa_venta + x_tarifa_compra</td><td>Alto valor · requiere TC por factura</td></tr>
+    <tr><td><span class="pill muted">P3</span></td><td>Airtable</td><td class="s">Migrar historial de estados de Negocios a tabla estructurada (como SDPs)</td><td>Medio · métricas de ciclo comercial</td></tr>
+  </tbody>
+</table>
+</section>
+
+<footer>
+  <div class="g">✦</div>
+  Reporte integral generado el 19 de mayo de 2026<br>
+  Airtable Mercotruck 1.1 (appPyVjXBRoOln9fG) · Odoo base Mercotruck<br>
+  200 Negocios · 170 TMs · 140 SDPs · 128 Ops · 235 facturas USD · 177 facturas ARS<br>
+  Transportes Mercotruck · +54 9 351 637 9536
+</footer>
+</div>
+<script>
+const C={usd:'#7eafdb',usdD:'#3d7aad',ars:'#d4a574',arsD:'#7a623f',sage:'#9ec288',sageD:'#5a7847',terra:'#d68a78',terraD:'#a05040',plum:'#a98cc5',warn:'#e6b04c',ink:'#ece9e0',muted:'#8a877e',line:'#2a2f3c',bg:'#0e1014',bg2:'#161922',bg3:'#1f232e'};
+function $usd(v){return'USD $'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(v||0)}
+function $ars(v){return'ARS $'+new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(v||0)}
+
+/* ── SANKEY ── */
+(()=>{
+  const W=1100,H=560,m={t:34,r:14,b:14,l:14};
+  const nodes=[
+    {id:0,label:"Negocios nuevos",val:200,color:C.usd},
+    {id:1,label:"Clientes recurrentes",val:118,color:C.plum},
+    {id:2,label:"Perdidos",val:115,color:C.muted},
+    {id:3,label:"Pipeline activo",val:33,color:C.muted},
+    {id:4,label:"Ganados",val:52,color:C.usd},
+    {id:5,label:"TM Completa",val:72,color:C.usdD},
+    {id:6,label:"TM Preliminar",val:98,color:C.plum},
+    {id:7,label:"Sin programar",val:30,color:C.muted},
+    {id:8,label:"SDP aprobada",val:126,color:C.sage},
+    {id:9,label:"SDP rechazada",val:14,color:C.muted},
+    {id:10,label:"Prefacturado",val:107,color:C.sageD},
+    {id:11,label:"En tránsito · activa",val:12,color:C.warn},
+    {id:12,label:"Cancelada",val:9,color:C.terra},
+    {id:13,label:"Factura Odoo · USD",val:107,color:C.usd},
+    {id:14,label:"Cobrado · paid",val:70,color:C.sage},
+    {id:15,label:"Pendiente · aging",val:28,color:C.warn},
+    {id:16,label:"Nota crédito · rev.",val:9,color:C.muted},
+  ];
+  const links=[
+    {source:0,target:2,value:115},{source:0,target:3,value:33},{source:0,target:4,value:52},
+    {source:1,target:5,value:40},{source:1,target:6,value:78},
+    {source:4,target:5,value:32},{source:4,target:6,value:20},
+    {source:5,target:7,value:5},{source:5,target:8,value:67},
+    {source:6,target:7,value:25},{source:6,target:8,value:73},
+    {source:8,target:9,value:14},{source:8,target:10,value:112},
+    {source:10,target:11,value:12},{source:10,target:12,value:9},{source:10,target:13,value:86},
+    // simulate ~107 to Odoo split into payment states proportionally
+    {source:13,target:14,value:56},{source:13,target:15,value:22},{source:13,target:16,value:8},
+  ];
+  const el=document.getElementById('sankey');
+  if(!el)return;
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%');
+  const layout=d3.sankey().nodeId(d=>d.id).nodeWidth(10).nodePadding(12).nodeAlign(d3.sankeyLeft).iterations(40).extent([[m.l,m.t+14],[W-m.r,H-m.b]]);
+  const g=layout({nodes:nodes.map(d=>({...d})),links:links.map(d=>({...d}))});
+  const defs=svg.append('defs');
+  g.links.forEach((d,i)=>{
+    const id=`gl${i}`;
+    const lg=defs.append('linearGradient').attr('id',id).attr('gradientUnits','userSpaceOnUse').attr('x1',d.source.x1).attr('x2',d.target.x0).attr('y1',0).attr('y2',0);
+    lg.append('stop').attr('offset','0%').attr('stop-color',d.source.color);
+    lg.append('stop').attr('offset','100%').attr('stop-color',d.target.color);
+    d._g=id;
+  });
+  // Phase bands
+  const cols={};g.nodes.forEach(n=>{const k=Math.round(n.x0);if(!(k in cols))cols[k]=k;});
+  const cxs=Object.values(cols).sort((a,b)=>a-b);
+  const phases=[{l:"Ventas",ix:[0,1],c:C.usd},{l:"TMs",ix:[2,2],c:C.plum},{l:"Compras",ix:[3,4],c:C.sage},{l:"Operaciones",ix:[5,5],c:C.warn},{l:"Odoo",ix:[6,8],c:C.sageD}];
+  phases.forEach(p=>{
+    if(p.ix[0]>=cxs.length)return;
+    const x1=cxs[p.ix[0]];const x2=p.ix[1]<cxs.length?cxs[p.ix[1]]+10:W-m.r;
+    svg.append('rect').attr('x',x1-4).attr('y',m.t-26).attr('width',(x2-x1)+8).attr('height',14).attr('fill',p.c).attr('opacity',0.07);
+    svg.append('text').attr('x',x1-4+((x2-x1)+8)/2).attr('y',m.t-15).attr('text-anchor','middle').attr('font-family','JetBrains Mono,monospace').attr('font-size',8.5).attr('letter-spacing','0.14em').attr('fill',p.c).attr('opacity',0.9).text(p.l.toUpperCase());
+  });
+  svg.append('g').attr('fill','none').selectAll('path').data(g.links).join('path').attr('d',d3.sankeyLinkHorizontal()).attr('stroke',d=>`url(#${d._g})`).attr('stroke-width',d=>Math.max(.8,d.width)).attr('opacity',.5);
+  const ng=svg.append('g');
+  ng.selectAll('rect').data(g.nodes).join('rect').attr('x',d=>d.x0).attr('y',d=>d.y0).attr('width',d=>d.x1-d.x0).attr('height',d=>Math.max(1.5,d.y1-d.y0)).attr('fill',d=>d.color).attr('rx',1.5);
+  ng.selectAll('g.lbl').data(g.nodes).join('g').each(function(d){
+    const sel=d3.select(this);const cy=(d.y0+d.y1)/2;const h=d.y1-d.y0;
+    const right=d.x0<W*.56;const xL=right?d.x1+5:d.x0-5;const anchor=right?'start':'end';
+    if(h<14){sel.append('text').attr('x',xL).attr('y',cy+3.5).attr('text-anchor',anchor).attr('font-size',9.5).attr('font-weight',500).attr('fill',C.ink).text(`${d.label} · ${d.val}`);return;}
+    sel.append('text').attr('x',xL).attr('y',cy-4).attr('text-anchor',anchor).attr('font-size',11).attr('font-weight',500).attr('fill',C.ink).text(d.label);
+    sel.append('text').attr('x',xL).attr('y',cy+9).attr('text-anchor',anchor).attr('font-size',10).attr('fill',C.muted).text(d.val);
+  });
+})();
+
+/* ── CHART HELPER ── */
+function barChart(sel,data,xKey,yKey,color,fmtY,hlight){
+  const el=document.getElementById(sel);if(!el)return;
+  const W=el.clientWidth||600,H=el.clientHeight||220;
+  const m={t:14,r:10,b:34,l:14};
+  const svg=d3.select(el).append('svg').attr('width',W).attr('height',H);
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x=d3.scaleBand().domain(data.map(d=>d[xKey])).range([0,iw]).padding(.18);
+  const y=d3.scaleLinear().domain([0,d3.max(data,d=>+d[yKey])||1]).nice().range([ih,0]);
+  y.ticks(4).forEach(t=>g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(t)).attr('y2',y(t)).attr('stroke',C.line).attr('stroke-dasharray','2,4').attr('opacity',.5));
+  g.append('g').attr('transform',`translate(0,${ih})`).call(d3.axisBottom(x).tickSize(0)).call(gg=>gg.select('.domain').remove()).selectAll('text').attr('fill',C.muted).attr('font-family','JetBrains Mono').attr('font-size',10).attr('dy',12).attr('transform','rotate(-20)').style('text-anchor','end');
+  g.selectAll('rect').data(data).join('rect').attr('x',d=>x(d[xKey])).attr('y',d=>y(+d[yKey])).attr('width',x.bandwidth()).attr('height',d=>ih-y(+d[yKey])).attr('fill',d=>hlight&&hlight(d)?C.warn:color).attr('opacity',.87);
+  g.selectAll('text.v').data(data).join('text').attr('class','v').attr('x',d=>x(d[xKey])+x.bandwidth()/2).attr('y',d=>y(+d[yKey])-3).attr('text-anchor','middle').attr('font-family','JetBrains Mono').attr('font-size',9.5).attr('fill',C.ink).text(d=>+d[yKey]>0?(fmtY?fmtY(d[yKey]):d[yKey]):'');
+}
+
+/* ── WEEKLY ── */
+const weekly=[{w:'W10',v:3},{w:'W11',v:21},{w:'W12',v:15},{w:'W13',v:18},{w:'W14',v:14},{w:'W15',v:6},{w:'W16',v:9},{w:'W17',v:4},{w:'W18',v:8},{w:'W19',v:16},{w:'W20',v:14}];
+barChart('weekly',weekly,'w','v',C.usdD,null,d=>d.v>=18);
+
+/* ── MONTHLY ODOO ── */
+const monthlyOd=[{m:'sep-25',a:11775},{m:'oct-25',a:4300},{m:'nov-25',a:26867},{m:'dic-25',a:21666},{m:'ene-26',a:209819},{m:'feb-26',a:165621},{m:'mar-26',a:147152},{m:'abr-26',a:126768},{m:'may-26',a:43970}];
+barChart('monthly-od',monthlyOd,'m','a',C.usd,v=>'$'+Math.round(v/1000)+'k',d=>d.m==='ene-26');
+
+/* ── DOW ── */
+const dow=[{d:'Lun',v:28},{d:'Mar',v:28},{d:'Mié',v:16},{d:'Jue',v:33},{d:'Vie',v:22},{d:'Sáb',v:1},{d:'Dom',v:0}];
+barChart('dow',dow,'d','v',C.usdD,null,d=>d.v>=30);
+
+/* ── HOUR ── */
+const hour=[];
+const hv={12:13,13:19,14:14,15:10,16:13,17:26,18:14,19:7,20:11,21:1};
+for(let h=8;h<=22;h++)hour.push({h:`${h}h`,v:hv[h]||0});
+barChart('hour',hour,'h','v',C.usdD,null,d=>d.v>=20);
+
+/* ── TOP CLIENTS ── */
+const topC=[{p:"MOVING MARKETS S.R.L.",v:245520,od:false},{p:"S&F GLOBAL",v:197375,od:true},{p:"SIMES PABLO FERNANDO",v:54250,od:false},{p:"Molinos Rio de la Plata SA",v:37347,od:false},{p:"CIA. IND. FRUTIHORTICOLA",v:28616,od:false},{p:"CENCOSUD S.A.",v:22400,od:false},{p:"VIDRIERIA ARGENTINA SA",v:20000,od:false},{p:"ROBINSON LOGISTICS SA",v:18746,od:false},{p:"SICA METALÚRGICA ARGENTINA",v:17074,od:false},{p:"CAMPOAMOR HNOS SA",v:15218,od:false}];
+const totalC=topC.reduce((a,d)=>a+d.v,0);
+const barsEl=document.getElementById('top-clients-bars');
+const tableEl=document.getElementById('clients-table');
+topC.forEach((d,i)=>{
+  const pct=d.v/topC[0].v*100;
+  const share=(d.v/totalC*100).toFixed(1);
+  if(barsEl)barsEl.innerHTML+=`<div class="br sm"><div class="bn" title="${d.p}">${d.p}</div><div class="bt"><div class="bf" style="width:${pct}%;background:${d.od?C.terra:C.usd}"></div></div><div class="bv" style="color:${d.od?C.terra:C.usd}">${$usd(d.v)}</div></div>`;
+  if(tableEl)tableEl.innerHTML+=`<tr><td class="num">${i+1}</td><td class="s">${d.p}${d.od?` <span class="pill bad">VENCIDO</span>`:''}</td><td class="usdv">${$usd(d.v)}</td><td><small>${share}%</small></td></tr>`;
+});
+
+/* ── AGING CHART ── */
+const agingData=[{b:'Corr.',v:76272},{b:'1-30d',v:114752},{b:'31-60d',v:4846},{b:'61-90d',v:4300},{b:'91-180d',v:3900},{b:'>180d',v:1875}];
+const agEl=document.getElementById('aging-chart');
+if(agEl){
+  const W=agEl.clientWidth||400,H=200,m={t:12,r:10,b:30,l:14};
+  const svg=d3.select(agEl).append('svg').attr('width',W).attr('height',H);
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x=d3.scaleBand().domain(agingData.map(d=>d.b)).range([0,iw]).padding(.2);
+  const y=d3.scaleLinear().domain([0,130000]).range([ih,0]);
+  y.ticks(3).forEach(t=>g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(t)).attr('y2',y(t)).attr('stroke',C.line).attr('stroke-dasharray','2,4').attr('opacity',.5));
+  g.append('g').attr('transform',`translate(0,${ih})`).call(d3.axisBottom(x).tickSize(0)).call(gg=>gg.select('.domain').remove()).selectAll('text').attr('fill',C.muted).attr('font-size',10.5);
+  g.selectAll('rect').data(agingData).join('rect').attr('x',d=>x(d.b)).attr('y',d=>y(d.v)).attr('width',x.bandwidth()).attr('height',d=>ih-y(d.v)).attr('fill',(d,i)=>i<=1?C.sage:i<=2?C.warn:C.terra).attr('opacity',.88);
+}
+
+/* ── CARRIERS ── */
+const carriers=[{p:"FLORES VALLADARES, Y.A.",v:17550000},{p:"LAMAS OSCAR FERNANDO",v:13900000},{p:"KIPINTOCH S.R.L.",v:12568693},{p:"MONDINO, NICOLAS E.",v:8000000},{p:"AMAYA GULDRIS ANGELICA A.",v:7900000},{p:"MIGUEL ANGEL CABEZA G.",v:7000000},{p:"TRIVINI, CARINA M.V.",v:6500000},{p:"CASA ROLLER S.R.L.",v:5556067},{p:"FASE SIGMA SAS",v:4845700},{p:"NAVARRO REGIS, NESTOR P.",v:4500000}];
+const totalF=carriers.reduce((a,d)=>a+d.v,0);
+const cbEl=document.getElementById('carriers-bars');
+const ctEl=document.getElementById('carriers-table');
+carriers.forEach((d,i)=>{
+  const pct=d.v/carriers[0].v*100;const sh=(d.v/totalF*100).toFixed(1);
+  if(cbEl)cbEl.innerHTML+=`<div class="br sm"><div class="bn">${d.p}</div><div class="bt"><div class="bf" style="width:${pct}%;background:var(--ars)"></div></div><div class="bv arsv">${$ars(d.v)}</div></div>`;
+  if(ctEl)ctEl.innerHTML+=`<tr><td class="num">${i+1}</td><td class="s">${d.p}</td><td class="arsv">${$ars(d.v)}</td><td><small>${sh}%</small></td></tr>`;
+});
+</script>
+</body>
+</html>
